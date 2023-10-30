@@ -1,0 +1,50 @@
+#include "bsp.h"
+
+void Set_Stat_LED(uint16_t brightness) {
+	__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, brightness);
+}
+
+void Set_Chrg_LED(uint16_t brightness) {
+	__HAL_TIM_SET_COMPARE(&htim17, TIM_CHANNEL_1, brightness);
+}
+
+void Set_UV_C(uint8_t b) {
+	HAL_GPIO_WritePin(UV_EN_GPIO_Port, UV_EN_Pin, b ? GPIO_PIN_SET : GPIO_PIN_RESET);
+}
+
+void Set_UV_IND(uint16_t brightness) {
+	__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_2, brightness);
+}
+
+void Set_USC(uint8_t b) {
+	if(b) {
+		HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);
+		HAL_TIMEx_PWMN_Start(&htim1, TIM_CHANNEL_1);
+	}
+	else {
+		HAL_TIM_PWM_Stop(&htim1, TIM_CHANNEL_1);
+		HAL_TIMEx_PWMN_Stop(&htim1, TIM_CHANNEL_1);
+	}
+}
+
+GPIO_PinState Read_Button() {
+	return HAL_GPIO_ReadPin(BUTTON_GPIO_Port, BUTTON_Pin);
+}
+
+GPIO_PinState Read_Hall() {
+	return HAL_GPIO_ReadPin(H_SENSE_GPIO_Port, H_SENSE_Pin);
+}
+
+GPIO_PinState Read_VUSB() {
+	return HAL_GPIO_ReadPin(VUSB_DIV_GPIO_Port, VUSB_DIV_Pin);
+}
+
+void Standby_Mode() {
+	__HAL_PWR_CLEAR_FLAG(PWR_FLAG_WUF);
+
+//	HAL_DBGMCU_EnableDBGStandbyMode();
+
+	HAL_PWR_EnableWakeUpPin(PWR_WAKEUP_PIN1_HIGH);
+	HAL_PWR_EnableWakeUpPin(PWR_WAKEUP_PIN4_HIGH);
+	HAL_PWR_EnterSTANDBYMode();
+}
