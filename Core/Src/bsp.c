@@ -27,6 +27,15 @@ void Set_USC(uint8_t b) {
 	}
 }
 
+void Set_Hall_Power(uint8_t b) {
+	if(b) {
+		HAL_GPIO_WritePin(H_EN_GPIO_Port, H_EN_Pin, GPIO_PIN_SET);
+	}
+	else {
+		HAL_GPIO_WritePin(H_EN_GPIO_Port, H_EN_Pin, GPIO_PIN_RESET);
+	}
+}
+
 GPIO_PinState Read_Button() {
 	return HAL_GPIO_ReadPin(BUTTON_GPIO_Port, BUTTON_Pin);
 }
@@ -41,6 +50,7 @@ GPIO_PinState Read_VUSB() {
 
 void Standby_Mode() {
 	__HAL_PWR_CLEAR_FLAG(PWR_FLAG_WUF);
+	Set_Hall_Power(0);
 
 //	HAL_DBGMCU_EnableDBGStandbyMode();
 

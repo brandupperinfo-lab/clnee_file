@@ -24,7 +24,8 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "bsp.h"
+#include "task.h"
+#include "acio_driver.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -46,13 +47,14 @@
 
 /* USER CODE BEGIN PV */
 volatile GPIO_PinState b;
-
+extern uint8_t acio_init_flag;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
-
+void Tick_Update();
+extern void ACIO_Update();
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -107,22 +109,15 @@ int main(void)
   Set_Stat_LED(0);
   HAL_Delay(100);
 
+  Set_Hall_Power(1);
+  ACIO_Init();
+
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-	  while(Read_Button() == GPIO_PIN_RESET)
-	  Set_USC(1);
-	  Set_Stat_LED(999);
-	  while(Read_Button() == GPIO_PIN_SET);
-	  HAL_Delay(100);
-	  while(Read_Button() == GPIO_PIN_RESET)
-	  Set_USC(0);
-	  Set_Stat_LED(0);
-	  while(Read_Button() == GPIO_PIN_SET);
-	  HAL_Delay(100);
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -171,7 +166,15 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
-
+void Tick_Update() {
+	if(acio_init_flag) {
+		Read_Inputs();
+		ACIO_Update();
+		Task_Charger();
+		Task_Cleaner();
+//		Task_Power();
+	}
+}
 /* USER CODE END 4 */
 
 /**
