@@ -19,6 +19,7 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "adc.h"
+#include "dma.h"
 #include "tim.h"
 #include "gpio.h"
 
@@ -48,6 +49,10 @@
 /* USER CODE BEGIN PV */
 volatile GPIO_PinState b;
 extern uint8_t acio_init_flag;
+
+extern ADC_HandleTypeDef hadc1;
+
+volatile uint16_t adc_values[3];
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -92,6 +97,7 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+  MX_DMA_Init();
   MX_ADC1_Init();
   MX_TIM1_Init();
   MX_TIM3_Init();
@@ -104,10 +110,7 @@ int main(void)
   HAL_TIM_PWM_Start(&htim17, TIM_CHANNEL_1);
 //  __HAL_TIM_MOE_ENABLE(&htim1);
 
-  Set_Stat_LED(999);
-  HAL_Delay(10);
-  Set_Stat_LED(0);
-  HAL_Delay(100);
+  HAL_ADCEx_Calibration_Start(&hadc1);
 
   Set_Hall_Power(1);
   ACIO_Init();
@@ -172,7 +175,8 @@ void Tick_Update() {
 		ACIO_Update();
 		Task_Charger();
 		Task_Cleaner();
-//		Task_Power();
+		Task_Power();
+		HAL_ADC_Start_DMA(&hadc1, adc_values, 3);
 	}
 }
 /* USER CODE END 4 */

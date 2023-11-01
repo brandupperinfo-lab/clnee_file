@@ -27,6 +27,25 @@ void Set_USC(uint8_t b) {
 	}
 }
 
+void Update_USC(uint16_t intensity) {
+	const uint16_t th_h = 18;
+	const uint16_t th_l = 9;
+	static uint8_t state = 1;
+
+	if(state == 0) {
+		if(intensity > th_h) {
+			Set_USC(0);
+			state = 1;
+		}
+	}
+	else {
+		if(intensity < th_l) {
+			Set_USC(1);
+			state = 0;
+		}
+	}
+}
+
 void Set_Hall_Power(uint8_t b) {
 	if(b) {
 		HAL_GPIO_WritePin(H_EN_GPIO_Port, H_EN_Pin, GPIO_PIN_SET);

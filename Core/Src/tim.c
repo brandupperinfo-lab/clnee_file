@@ -187,7 +187,7 @@ void MX_TIM17_Init(void)
   htim17.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
   if (HAL_TIM_Base_Init(&htim17) != HAL_OK)
   {
-    Error_Handler();
+     Error_Handler();
   }
   if (HAL_TIM_PWM_Init(&htim17) != HAL_OK)
   {
