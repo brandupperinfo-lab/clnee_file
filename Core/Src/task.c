@@ -3,6 +3,7 @@
 extern uint8_t button_short_wait;
 extern uint8_t button_long_wait;
 extern uint16_t adc_values[3];
+extern float adc_voltages[3];
 
 extern ADC_HandleTypeDef hadc1;
 
@@ -138,7 +139,7 @@ void Task_Cleaner() {
 			break;
 
 		case TASK_CLEANER_CLEAN_USC:
-			Update_USC(adc_values[ADC_VAL_IDX_ISENSE]);
+			Update_USC(adc_voltages[ADC_VAL_IDX_ISENSE]);
 
 			if(stat_dir == 1) {
 				if(stat_val < 999) stat_val += 3;

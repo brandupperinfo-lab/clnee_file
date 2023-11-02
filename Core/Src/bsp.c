@@ -27,9 +27,9 @@ void Set_USC(uint8_t b) {
 	}
 }
 
-void Update_USC(uint16_t intensity) {
-	const uint16_t th_h = 18;
-	const uint16_t th_l = 9;
+void Update_USC(float intensity) {
+	const float th_h = 0.012;
+	const float th_l = 0.006;
 	static uint8_t state = 1;
 
 	if(state == 0) {

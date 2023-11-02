@@ -53,6 +53,7 @@ extern uint8_t acio_init_flag;
 extern ADC_HandleTypeDef hadc1;
 
 volatile uint16_t adc_values[3];
+volatile float adc_voltages[3];
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -178,6 +179,13 @@ void Tick_Update() {
 		Task_Power();
 		HAL_ADC_Start_DMA(&hadc1, adc_values, 3);
 	}
+}
+
+void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc) {
+	adc_voltages[ADC_VAL_IDX_VREF] = VREFINT_CAL_VREF / 1000.0 * (*VREFINT_CAL_ADDR) / adc_values[ADC_VAL_IDX_VREF];
+	adc_voltages[ADC_VAL_IDX_VBAT_DIV] = adc_voltages[ADC_VAL_IDX_VREF] * adc_values[ADC_VAL_IDX_VBAT_DIV] / 4096;
+	adc_voltages[ADC_VAL_IDX_ISENSE] = adc_voltages[ADC_VAL_IDX_VREF] * adc_values[ADC_VAL_IDX_ISENSE] / 4096;
+
 }
 /* USER CODE END 4 */
 
