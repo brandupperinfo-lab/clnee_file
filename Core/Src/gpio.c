@@ -96,5 +96,22 @@ void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 2 */
+void TIM1_Pin_Idle_Init() {
+	  GPIO_InitTypeDef GPIO_InitStruct = {0};
 
+	  HAL_GPIO_WritePin(PH_GPIO_Port, PH_Pin, GPIO_PIN_RESET);
+	  HAL_GPIO_WritePin(PL_GPIO_Port, PL_Pin, GPIO_PIN_RESET);
+
+	  GPIO_InitStruct.Pin = PH_Pin;
+	  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+	  GPIO_InitStruct.Pull = GPIO_NOPULL;
+	  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_MEDIUM;
+	  HAL_GPIO_Init(PH_GPIO_Port, &GPIO_InitStruct);
+
+	  GPIO_InitStruct.Pin = PL_Pin;
+	  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+	  GPIO_InitStruct.Pull = GPIO_NOPULL;
+	  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_MEDIUM;
+	  HAL_GPIO_Init(PL_GPIO_Port, &GPIO_InitStruct);
+}
 /* USER CODE END 2 */

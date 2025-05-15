@@ -2,6 +2,8 @@
 
 #include "main.h"
 
+#define USC_COST (5 * 60 * 1000)
+
 void Read_Inputs();
 
 typedef enum {
@@ -22,6 +24,7 @@ typedef enum {
 	TASK_CLEANER_IDLE,
 	TASK_CLEANER_CLEAN_ENTRY,
 	TASK_CLEANER_CLEAN_UV,
+	TASK_CLEANER_CLEAN_USC_FREQ_SCAN,
 	TASK_CLEANER_CLEAN_USC,
 	TASK_CLEANER_CLEAN_DONE,
 	TASK_CLEANER_BATT_CHECK
@@ -37,3 +40,11 @@ typedef enum {
 } TASK_STATE_POWER;
 
 void Task_Power();
+
+typedef enum {
+	TASK_FREQ_CHANGER_INIT,
+	TASK_FREQ_CHANGER_RISING,
+	TASK_FREQ_CHANGER_FALLING
+} TASK_STATE_FREQ_CHANGER;
+
+void Task_Freq_Changer();

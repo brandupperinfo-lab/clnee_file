@@ -58,6 +58,7 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define PRELOAD_VALUE 400
 #define H_SENSE_Pin GPIO_PIN_7
 #define H_SENSE_GPIO_Port GPIOB
 #define CHRG_LED_Pin GPIO_PIN_9
@@ -84,6 +85,8 @@ void Error_Handler(void);
 #define PH_GPIO_Port GPIOA
 #define UV_EN_Pin GPIO_PIN_11
 #define UV_EN_GPIO_Port GPIOA
+#define NTC_Pin GPIO_PIN_12
+#define NTC_GPIO_Port GPIOA
 #define UV_IND_Pin GPIO_PIN_5
 #define UV_IND_GPIO_Port GPIOB
 

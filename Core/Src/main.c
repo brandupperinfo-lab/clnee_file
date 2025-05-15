@@ -52,8 +52,9 @@ extern uint8_t acio_init_flag;
 
 extern ADC_HandleTypeDef hadc1;
 
-volatile uint16_t adc_values[3];
-volatile float adc_voltages[3];
+volatile uint16_t adc_values[5];
+volatile float adc_voltages[5];
+volatile float temperature;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -74,6 +75,7 @@ extern void ACIO_Update();
   */
 int main(void)
 {
+
   /* USER CODE BEGIN 1 */
 
   /* USER CODE END 1 */
@@ -103,13 +105,15 @@ int main(void)
   MX_TIM1_Init();
   MX_TIM3_Init();
   MX_TIM17_Init();
+  MX_TIM14_Init();
   /* USER CODE BEGIN 2 */
 //  HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);
 //  HAL_TIMEx_PWMN_Start(&htim1, TIM_CHANNEL_2);
   HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
   HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_2);
   HAL_TIM_PWM_Start(&htim17, TIM_CHANNEL_1);
-//  __HAL_TIM_MOE_ENABLE(&htim1);
+  HAL_TIM_Base_Start_IT(&htim14);
+  __HAL_TIM_MOE_ENABLE(&htim1);
 
   HAL_ADCEx_Calibration_Start(&hadc1);
 
@@ -177,15 +181,25 @@ void Tick_Update() {
 		Task_Charger();
 		Task_Cleaner();
 		Task_Power();
-		HAL_ADC_Start_DMA(&hadc1, adc_values, 3);
+		HAL_ADC_Start_DMA(&hadc1, (uint32_t *)adc_values, 4);
+//		Task_Freq_Changer();
+	}
+}
+
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
+	if(htim->Instance == TIM14) {
+		Task_Freq_Changer();
 	}
 }
 
 void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc) {
 	adc_voltages[ADC_VAL_IDX_VREF] = VREFINT_CAL_VREF / 1000.0 * (*VREFINT_CAL_ADDR) / adc_values[ADC_VAL_IDX_VREF];
-	adc_voltages[ADC_VAL_IDX_VBAT_DIV] = adc_voltages[ADC_VAL_IDX_VREF] * adc_values[ADC_VAL_IDX_VBAT_DIV] / 4096;
+	adc_voltages[ADC_VAL_IDX_TEMP] = adc_voltages[ADC_VAL_IDX_VREF] * adc_values[ADC_VAL_IDX_TEMP] / 4096;
+	adc_voltages[ADC_VAL_IDX_VBAT_DIV] = adc_voltages[ADC_VAL_IDX_VREF] * adc_values[ADC_VAL_IDX_VBAT_DIV] / 4096 * 2;
 	adc_voltages[ADC_VAL_IDX_ISENSE] = adc_voltages[ADC_VAL_IDX_VREF] * adc_values[ADC_VAL_IDX_ISENSE] / 4096;
+	adc_voltages[ADC_VAL_IDX_NTC] = adc_voltages[ADC_VAL_IDX_VREF] * adc_values[ADC_VAL_IDX_NTC] / 4096;
 
+	temperature = (adc_voltages[ADC_VAL_IDX_TEMP] - 0.76) / 0.0025 + 30.0;
 }
 /* USER CODE END 4 */
 

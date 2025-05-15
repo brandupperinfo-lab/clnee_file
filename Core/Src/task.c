@@ -2,18 +2,23 @@
 
 extern uint8_t button_short_wait;
 extern uint8_t button_long_wait;
-extern uint16_t adc_values[3];
-extern float adc_voltages[3];
+extern uint16_t adc_values[5];
+extern float adc_voltages[5];
+extern int32_t usc_underload_counter;
 
 extern ADC_HandleTypeDef hadc1;
 
 TASK_STATE_CHARGER s_chrg = TASK_CHARGER_INIT;
 TASK_STATE_CLEANER s_cln = TASK_CLEANER_INIT;
 TASK_STATE_POWER s_pwr = TASK_POWER_INIT;
+TASK_STATE_FREQ_CHANGER s_fchn = TASK_FREQ_CHANGER_INIT;
 
 uint8_t charger_state;
 GPIO_PinState hall_state;
 GPIO_PinState vusb_state;
+
+volatile uint16_t usc_freq = 400;
+int32_t usc_cost = USC_COST;
 
 void Read_Inputs() {
 	charger_state =
@@ -85,6 +90,9 @@ void Task_Cleaner() {
 	static int32_t timer = 0;
 	static uint16_t counter = 0;
 	static uint8_t stat_dir = 1;
+	static uint16_t scan_tick = 0;
+
+	if(usc_cost < USC_COST && s_cln != TASK_CLEANER_CLEAN_USC) ++usc_cost;
 
 	switch(s_cln) {
 		case TASK_CLEANER_INIT:
@@ -107,14 +115,15 @@ void Task_Cleaner() {
 			break;
 
 		case TASK_CLEANER_CLEAN_ENTRY:
-			if(vusb_state == GPIO_PIN_SET) {
+			if(vusb_state == GPIO_PIN_SET && usc_cost > (30 * 1000)) {
 				s_cln = TASK_CLEANER_CLEAN_USC;
-				timer = 5 * 6 * 1000;
+				timer = 5 * 60 * 1000;
 				stat_dir = 1;
+				scan_tick = 0;
 			}
 			else if(hall_state == GPIO_PIN_RESET) {
 				s_cln = TASK_CLEANER_CLEAN_UV;
-				timer = 5 * 6 * 1000;
+				timer = 5 * 60 * 1000;
 				stat_dir = 1;
 				ind_val = 999;
 				stat_val = 999;
@@ -128,7 +137,7 @@ void Task_Cleaner() {
 			break;
 
 		case TASK_CLEANER_CLEAN_UV:
-			if(button_short_wait == 1 || timer == 0 || hall_state == GPIO_PIN_SET) {
+			if(button_short_wait == 1 || timer == 0 || hall_state == GPIO_PIN_SET || adc_voltages[ADC_VAL_IDX_VBAT_DIV] < 3.5) {
 				counter = 5;
 				timer = 100;
 				s_cln = TASK_CLEANER_CLEAN_DONE;
@@ -159,13 +168,15 @@ void Task_Cleaner() {
 				Set_UV_C(0);
 			}
 
-			if(timer == 0 || button_short_wait == 1 || vusb_state == GPIO_PIN_RESET) {
+			if(timer == 0 || button_short_wait == 1 || vusb_state == GPIO_PIN_RESET || usc_cost == 0) {
 				counter = 5;
 				timer = 100;
+				Update_USC(0.9);
 				s_cln = TASK_CLEANER_CLEAN_DONE;
 			}
 			else {
 				--timer;
+				--usc_cost;
 			}
 
 			break;
@@ -211,7 +222,7 @@ void Task_Power() {
 
 		case TASK_POWER_WFIDLE:
 			if(timer > 0) {
-				if(s_chrg != TASK_CHARGER_IDLE || s_cln != TASK_CLEANER_IDLE) {
+				if(s_chrg != TASK_CHARGER_IDLE || s_cln != TASK_CLEANER_IDLE || usc_cost != USC_COST) {
 					timer = 10000;
 				}
 				--timer;
@@ -223,6 +234,36 @@ void Task_Power() {
 
 		case TASK_POWER_STANDBY:
 			Standby_Mode();
+			break;
+	}
+}
+
+void Task_Freq_Changer() {
+	const uint16_t ar_init = 381;
+//	const uint16_t ar_init = 492;
+//	const uint16_t ar_init = 532;
+	const uint16_t ar_max = ar_init + 10;
+	const uint16_t ar_min = ar_init - 10;
+
+	switch(s_fchn) {
+		case TASK_FREQ_CHANGER_INIT:
+			usc_freq = ar_init;
+			s_fchn = TASK_FREQ_CHANGER_RISING;
+			Set_USC_Freq(usc_freq);
+			break;
+
+		case TASK_FREQ_CHANGER_RISING:
+			if(++usc_freq >= ar_max) {
+				s_fchn = TASK_FREQ_CHANGER_FALLING;
+			}
+			Set_USC_Freq(usc_freq);
+			break;
+
+		case TASK_FREQ_CHANGER_FALLING:
+			if(--usc_freq <= ar_min) {
+				s_fchn = TASK_FREQ_CHANGER_RISING;
+			}
+			Set_USC_Freq(usc_freq);
 			break;
 	}
 }

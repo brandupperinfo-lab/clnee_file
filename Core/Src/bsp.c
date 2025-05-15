@@ -1,4 +1,11 @@
 #include "bsp.h"
+#include "tim.h"
+#include "gpio.h"
+
+int32_t usc_underload_counter = 0;
+
+extern uint16_t usc_freq;
+extern float adc_voltages[];
 
 void Set_Stat_LED(uint16_t brightness) {
 	__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, brightness);
@@ -18,24 +25,35 @@ void Set_UV_IND(uint16_t brightness) {
 
 void Set_USC(uint8_t b) {
 	if(b) {
+		MX_TIM1_Init();
+		Set_USC_Freq(usc_freq);
 		HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);
 		HAL_TIMEx_PWMN_Start(&htim1, TIM_CHANNEL_1);
 	}
 	else {
-		HAL_TIM_PWM_Stop(&htim1, TIM_CHANNEL_1);
+//		__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 0);
+//		TIM1_Pin_Idle_Init();
 		HAL_TIMEx_PWMN_Stop(&htim1, TIM_CHANNEL_1);
+		HAL_TIM_PWM_Stop(&htim1, TIM_CHANNEL_1);
 	}
 }
 
+void Set_USC_Freq(uint16_t pv) {
+	__HAL_TIM_SET_AUTORELOAD(&htim1, pv);
+	__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, pv >> 1);
+}
+
 void Update_USC(float intensity) {
-	const float th_h = 0.012;
-	const float th_l = 0.006;
+	const float th_h = 0.020;
+	const float th_l = 0.008;
 	static uint8_t state = 1;
+	++usc_underload_counter;
 
 	if(state == 0) {
 		if(intensity > th_h) {
 			Set_USC(0);
 			state = 1;
+			usc_underload_counter = 0;
 		}
 	}
 	else {
@@ -53,6 +71,10 @@ void Set_Hall_Power(uint8_t b) {
 	else {
 		HAL_GPIO_WritePin(H_EN_GPIO_Port, H_EN_Pin, GPIO_PIN_RESET);
 	}
+}
+
+float Get_Temperature() {
+	adc_voltages[ADC_VAL_IDX_NTC];
 }
 
 GPIO_PinState Read_Button() {

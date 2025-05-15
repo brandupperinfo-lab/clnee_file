@@ -39,7 +39,7 @@ extern "C" {
 void MX_GPIO_Init(void);
 
 /* USER CODE BEGIN Prototypes */
-
+void TIM1_Pin_Idle_Init();
 /* USER CODE END Prototypes */
 
 #ifdef __cplusplus
