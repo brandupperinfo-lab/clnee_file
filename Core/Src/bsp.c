@@ -38,6 +38,10 @@ void Set_USC(uint8_t b) {
 	}
 }
 
+void Set_Charge_Enable(uint8_t b) {
+	HAL_GPIO_WritePin(CHRG_CTRL_GPIO_Port, CHRG_CTRL_Pin, b ? GPIO_PIN_SET : GPIO_PIN_RESET);
+}
+
 void Set_USC_Freq(uint16_t pv) {
 	__HAL_TIM_SET_AUTORELOAD(&htim1, pv);
 	__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, pv >> 1);
@@ -92,6 +96,8 @@ GPIO_PinState Read_VUSB() {
 void Standby_Mode() {
 	__HAL_PWR_CLEAR_FLAG(PWR_FLAG_WUF);
 	Set_Hall_Power(0);
+	HAL_PWREx_EnablePullUpPullDownConfig();
+	HAL_PWREx_EnableGPIOPullUp(PWR_GPIO_A, PWR_GPIO_BIT_3);
 
 //	HAL_DBGMCU_EnableDBGStandbyMode();
 

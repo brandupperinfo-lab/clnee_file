@@ -71,8 +71,8 @@ void Error_Handler(void);
 #define CHRG_STAT_1_GPIO_Port GPIOA
 #define VUSB_DIV_Pin GPIO_PIN_2
 #define VUSB_DIV_GPIO_Port GPIOA
-#define CHRG_STAT_2_Pin GPIO_PIN_3
-#define CHRG_STAT_2_GPIO_Port GPIOA
+#define CHRG_CTRL_Pin GPIO_PIN_3
+#define CHRG_CTRL_GPIO_Port GPIOA
 #define VBAT_DIV_Pin GPIO_PIN_4
 #define VBAT_DIV_GPIO_Port GPIOA
 #define ISENSE_Pin GPIO_PIN_5

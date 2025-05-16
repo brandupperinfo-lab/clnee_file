@@ -116,7 +116,6 @@ int main(void)
   __HAL_TIM_MOE_ENABLE(&htim1);
 
   HAL_ADCEx_Calibration_Start(&hadc1);
-
   Set_Hall_Power(1);
   ACIO_Init();
 
@@ -181,7 +180,7 @@ void Tick_Update() {
 		Task_Charger();
 		Task_Cleaner();
 		Task_Power();
-		HAL_ADC_Start_DMA(&hadc1, (uint32_t *)adc_values, 4);
+		HAL_ADC_Start_DMA(&hadc1, (uint32_t *)adc_values, 5);
 //		Task_Freq_Changer();
 	}
 }

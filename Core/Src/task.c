@@ -21,9 +21,7 @@ volatile uint16_t usc_freq = 400;
 int32_t usc_cost = USC_COST;
 
 void Read_Inputs() {
-	charger_state =
-			(HAL_GPIO_ReadPin(CHRG_STAT_2_GPIO_Port, CHRG_STAT_2_Pin) == GPIO_PIN_RESET ? 0x10 : 0x00) | \
-			(HAL_GPIO_ReadPin(CHRG_STAT_1_GPIO_Port, CHRG_STAT_1_Pin) == GPIO_PIN_RESET ? 0x01 : 0x00);
+	charger_state = HAL_GPIO_ReadPin(CHRG_STAT_1_GPIO_Port, CHRG_STAT_1_Pin) == GPIO_PIN_RESET ? 0x01 : 0x00;
 	hall_state = Read_Hall();
 	vusb_state = Read_VUSB();
 }
@@ -35,9 +33,9 @@ void Task_Charger() {
 
 	switch(s_chrg) {
 		case TASK_CHARGER_INIT:
-			if(charger_state == 0x00) s_chrg = TASK_CHARGER_IDLE_ENTRY;
-			else if(charger_state == 0x01) s_chrg = TASK_CHARGER_STANDBY_ENTRY;
-			else if(charger_state == 0x10) s_chrg = TASK_CHARGER_CHARGING_ENTRY;
+			if(charger_state == 0 && vusb_state == 0) s_chrg = TASK_CHARGER_IDLE_ENTRY;
+			else if(charger_state == 1 && vusb_state == 1) s_chrg = TASK_CHARGER_STANDBY_ENTRY;
+			else if(charger_state == 0 && vusb_state == 1) s_chrg = TASK_CHARGER_CHARGING_ENTRY;
 			break;
 
 		case TASK_CHARGER_IDLE_ENTRY:
@@ -47,8 +45,8 @@ void Task_Charger() {
 			break;
 
 		case TASK_CHARGER_IDLE:
-			if(charger_state == 0x01) s_chrg = TASK_CHARGER_STANDBY_ENTRY;
-			else if(charger_state == 0x10) s_chrg = TASK_CHARGER_CHARGING_ENTRY;
+			if(charger_state == 1 && vusb_state == 1) s_chrg = TASK_CHARGER_STANDBY_ENTRY;
+			else if(charger_state == 0 && vusb_state == 1) s_chrg = TASK_CHARGER_CHARGING_ENTRY;
 			break;
 
 		case TASK_CHARGER_CHARGING_ENTRY:
@@ -67,8 +65,8 @@ void Task_Charger() {
 			}
 			Set_Chrg_LED(val);
 
-			if(charger_state == 0x00) s_chrg = TASK_CHARGER_IDLE_ENTRY;
-			else if(charger_state == 0x01) s_chrg = TASK_CHARGER_STANDBY_ENTRY;
+			if(charger_state == 0 && vusb_state == 0) s_chrg = TASK_CHARGER_IDLE_ENTRY;
+			else if(charger_state == 1 && vusb_state == 1) s_chrg = TASK_CHARGER_STANDBY_ENTRY;
 			break;
 
 		case TASK_CHARGER_STANDBY_ENTRY:
@@ -78,8 +76,8 @@ void Task_Charger() {
 			break;
 
 		case TASK_CHARGER_STANDBY:
-			if(charger_state == 0x00) s_chrg = TASK_CHARGER_IDLE_ENTRY;
-			else if(charger_state == 0x10) s_chrg = TASK_CHARGER_CHARGING_ENTRY;
+			if(charger_state == 0 && vusb_state == 0) s_chrg = TASK_CHARGER_IDLE_ENTRY;
+			else if(charger_state == 0 && vusb_state == 1) s_chrg = TASK_CHARGER_CHARGING_ENTRY;
 			break;
 	}
 }
@@ -96,11 +94,12 @@ void Task_Cleaner() {
 
 	switch(s_cln) {
 		case TASK_CLEANER_INIT:
-
+			Set_Charge_Enable(1);
 			s_cln = TASK_CLEANER_IDLE;
 			break;
 
 		case TASK_CLEANER_IDLE:
+			Set_Charge_Enable(1);
 			if(button_short_wait == 1) {
 				s_cln = TASK_CLEANER_CLEAN_ENTRY;
 				HAL_ADCEx_Calibration_Start(&hadc1);
@@ -148,6 +147,7 @@ void Task_Cleaner() {
 			break;
 
 		case TASK_CLEANER_CLEAN_USC:
+			Set_Charge_Enable(0);
 			Update_USC(adc_voltages[ADC_VAL_IDX_ISENSE]);
 
 			if(stat_dir == 1) {
@@ -168,7 +168,7 @@ void Task_Cleaner() {
 				Set_UV_C(0);
 			}
 
-			if(timer == 0 || button_short_wait == 1 || vusb_state == GPIO_PIN_RESET || usc_cost == 0) {
+			if(adc_voltages[ADC_VAL_IDX_NTC] < 0.80 /*timer == 0*/ || button_short_wait == 1 || vusb_state == GPIO_PIN_RESET || usc_cost == 0) {
 				counter = 5;
 				timer = 100;
 				Update_USC(0.9);
@@ -182,6 +182,7 @@ void Task_Cleaner() {
 			break;
 
 		case TASK_CLEANER_CLEAN_DONE:
+			Set_Charge_Enable(1);
 			ind_val = 0;
 			Set_USC(0);
 			Set_UV_C(0);
