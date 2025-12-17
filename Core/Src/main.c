@@ -180,6 +180,7 @@ void Tick_Update() {
 		Task_Charger();
 		Task_Cleaner();
 		Task_Power();
+		USC_Soft_Start_Update();  /* EMC: Gradual PWM ramp-up */
 		HAL_ADC_Start_DMA(&hadc1, (uint32_t *)adc_values, 5);
 //		Task_Freq_Changer();
 	}
