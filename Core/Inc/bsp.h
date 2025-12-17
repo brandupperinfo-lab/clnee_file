@@ -17,6 +17,7 @@ void Set_UV_C(uint8_t b);
 void Set_UV_IND(uint16_t brightness);
 void Set_USC_Freq(uint16_t pv);
 void Set_USC(uint8_t b);
+void USC_Soft_Start_Update(void);  /* EMC: Call periodically for soft-start ramp */
 void Set_Charge_Enable(uint8_t b);
 void Update_USC(float intensity);
 void Set_Hall_Power(uint8_t b);

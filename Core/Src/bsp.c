@@ -23,18 +23,44 @@ void Set_UV_IND(uint16_t brightness) {
 	__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_2, brightness);
 }
 
+/* EMC improvement: Soft-start reduces inrush current transients
+ * that generate broadband EMI during initial power-up */
+static uint8_t usc_soft_start_active = 0;
+static uint16_t usc_soft_start_duty = 0;
+
 void Set_USC(uint8_t b) {
 	if(b) {
 		MX_TIM1_Init();
 		Set_USC_Freq(usc_freq);
+		/* Start with reduced duty cycle for soft-start */
+		usc_soft_start_duty = usc_freq >> 3;  /* Start at 12.5% duty */
+		__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, usc_soft_start_duty);
 		HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);
 		HAL_TIMEx_PWMN_Start(&htim1, TIM_CHANNEL_1);
+		usc_soft_start_active = 1;
 	}
 	else {
-//		__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 0);
-//		TIM1_Pin_Idle_Init();
+		usc_soft_start_active = 0;
 		HAL_TIMEx_PWMN_Stop(&htim1, TIM_CHANNEL_1);
 		HAL_TIM_PWM_Stop(&htim1, TIM_CHANNEL_1);
+	}
+}
+
+/* Call this periodically (e.g., every 1ms) to ramp up duty cycle */
+void USC_Soft_Start_Update(void) {
+	if (usc_soft_start_active) {
+		uint16_t target_duty = usc_freq >> 1;  /* 50% duty target */
+		if (usc_soft_start_duty < target_duty) {
+			/* Gradual ramp: increase by ~2% per call */
+			usc_soft_start_duty += (usc_freq >> 5) + 1;
+			if (usc_soft_start_duty > target_duty) {
+				usc_soft_start_duty = target_duty;
+				usc_soft_start_active = 0;  /* Soft-start complete */
+			}
+			__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, usc_soft_start_duty);
+		} else {
+			usc_soft_start_active = 0;
+		}
 	}
 }
 

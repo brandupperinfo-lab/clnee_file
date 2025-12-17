@@ -239,12 +239,28 @@ void Task_Power() {
 	}
 }
 
+/* EMC improvement: Spread Spectrum Modulation
+ * Uses pseudo-random frequency dithering to spread EMI energy
+ * across a wider band, reducing peak emissions at discrete frequencies.
+ * LFSR (Linear Feedback Shift Register) provides fast pseudo-random sequence. */
+static uint16_t lfsr_state = 0xACE1u;  /* Non-zero seed for LFSR */
+
+static uint16_t lfsr_next(void) {
+	/* 16-bit Galois LFSR with taps at bits 16, 14, 13, 11 */
+	uint16_t lsb = lfsr_state & 1u;
+	lfsr_state >>= 1;
+	if (lsb) {
+		lfsr_state ^= 0xB400u;  /* Polynomial: x^16 + x^14 + x^13 + x^11 + 1 */
+	}
+	return lfsr_state;
+}
+
 void Task_Freq_Changer() {
 	const uint16_t ar_init = 381;
-//	const uint16_t ar_init = 492;
-//	const uint16_t ar_init = 532;
-	const uint16_t ar_max = ar_init + 10;
-	const uint16_t ar_min = ar_init - 10;
+	const uint16_t ar_range = 15;  /* Increased range for better spreading (was ±10) */
+	const uint16_t ar_max = ar_init + ar_range;
+	const uint16_t ar_min = ar_init - ar_range;
+	static uint8_t spread_counter = 0;
 
 	switch(s_fchn) {
 		case TASK_FREQ_CHANGER_INIT:
@@ -254,6 +270,17 @@ void Task_Freq_Changer() {
 			break;
 
 		case TASK_FREQ_CHANGER_RISING:
+			/* Add pseudo-random jitter every 4th cycle for spread spectrum effect */
+			if (++spread_counter >= 4) {
+				spread_counter = 0;
+				/* Random offset: -2 to +2 counts for frequency dithering */
+				int8_t jitter = (int8_t)((lfsr_next() % 5) - 2);
+				uint16_t jittered_freq = usc_freq + jitter;
+				if (jittered_freq >= ar_min && jittered_freq <= ar_max) {
+					Set_USC_Freq(jittered_freq);
+				}
+			}
+
 			if(++usc_freq >= ar_max) {
 				s_fchn = TASK_FREQ_CHANGER_FALLING;
 			}
@@ -261,6 +288,16 @@ void Task_Freq_Changer() {
 			break;
 
 		case TASK_FREQ_CHANGER_FALLING:
+			/* Add pseudo-random jitter every 4th cycle for spread spectrum effect */
+			if (++spread_counter >= 4) {
+				spread_counter = 0;
+				int8_t jitter = (int8_t)((lfsr_next() % 5) - 2);
+				uint16_t jittered_freq = usc_freq + jitter;
+				if (jittered_freq >= ar_min && jittered_freq <= ar_max) {
+					Set_USC_Freq(jittered_freq);
+				}
+			}
+
 			if(--usc_freq <= ar_min) {
 				s_fchn = TASK_FREQ_CHANGER_RISING;
 			}
